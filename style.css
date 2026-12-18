@@ -655,3 +655,41 @@ mark {
   .nav-levels { display: none; }
   .header-nav { gap: 0.9rem; }
 }
+
+/* ───────────── Links to each resource's own page ───────────── */
+.card-link { color: inherit; text-decoration: none; }
+.card-link:hover { color: var(--green-700); text-decoration: underline; }
+.card-link:focus-visible { outline: 3px solid var(--green-600); outline-offset: 2px; border-radius: 4px; }
+.level-page-link { margin-top: auto; font-size: 0.875rem; font-weight: 600; color: var(--green-700); text-decoration: none; }
+.level-page-link:hover { text-decoration: underline; }
+a.level-main { text-decoration: none; }
+
+/* ───────────── Level and resource pages ───────────── */
+.page-hero {
+  background: linear-gradient(135deg, var(--green-900), var(--green-600));
+  color: #fff;
+  padding: 1.5rem 0 2rem;
+}
+.page-hero h1 { margin: 0.5rem 0 0.75rem; font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.2; }
+.page-hero .lead { max-width: 65ch; }
+.breadcrumb ol { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.breadcrumb li:not(:last-child)::after { content: "›"; margin-left: 0.35rem; color: rgb(255 255 255 / 0.6); }
+.breadcrumb a { color: rgb(255 255 255 / 0.85); }
+.breadcrumb [aria-current] { color: #fff; font-weight: 600; }
+.page-chips { margin: 1rem 0 0; padding: 0; list-style: none; }
+.page-chips .class-chip { display: inline-flex; align-items: center; text-decoration: none; background: rgb(255 255 255 / 0.95); }
+.page-actions { margin-top: 1.25rem; max-width: 420px; }
+.page-actions .btn-secondary { background: #fff; }
+.page-more { margin: 1.5rem 0 0.5rem; }
+.page-others { color: var(--muted); font-size: 0.9375rem; }
+.page-others a { color: var(--green-700); font-weight: 600; }
+.resource-details { padding-block: 2rem 0.5rem; }
+.resource-details h2, .related h2 { font-size: 1.35rem; margin: 0 0 1rem; }
+.details { display: grid; gap: 0.5rem; margin: 0; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.details div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.85rem; }
+.details dt { font-size: 0.8125rem; color: var(--muted); }
+.details dd { margin: 0; font-weight: 600; }
+.tags { color: var(--muted); font-size: 0.9375rem; }
+.related { padding-block: 1.5rem 2.5rem; }
+.page-actions .btn-primary { background: var(--yellow); color: var(--ink); }
+.page-actions .btn-primary:hover { background: #ffdc3d; }

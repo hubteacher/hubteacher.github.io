@@ -116,10 +116,10 @@ const CATEGORIES = [
 
 /* Levels shown in "Browse by level", with the classes in each (in school order). */
 const LEVELS = [
-  { id: "nursery", name: "Nursery", icon: "🧸", blurb: "Early childhood: play-based learning", classes: ["Baby Class", "Middle Class", "Top Class"] },
-  { id: "primary", name: "Primary", icon: "📘", blurb: "P.1 to P.7, ending with PLE", classes: ["P.1", "P.2", "P.3", "P.4", "P.5", "P.6", "P.7"] },
-  { id: "olevel", name: "O-Level", icon: "🔬", blurb: "S.1 to S.4, ending with UCE", classes: ["S.1", "S.2", "S.3", "S.4"] },
-  { id: "alevel", name: "A-Level", icon: "🎓", blurb: "S.5 and S.6, ending with UACE", classes: ["S.5", "S.6"] },
+  { id: "nursery", page: "/nursery/", name: "Nursery", icon: "🧸", blurb: "Early childhood: play-based learning", classes: ["Baby Class", "Middle Class", "Top Class"] },
+  { id: "primary", page: "/primary/", name: "Primary", icon: "📘", blurb: "P.1 to P.7, ending with PLE", classes: ["P.1", "P.2", "P.3", "P.4", "P.5", "P.6", "P.7"] },
+  { id: "olevel", page: "/o-level/", name: "O-Level", icon: "🔬", blurb: "S.1 to S.4, ending with UCE", classes: ["S.1", "S.2", "S.3", "S.4"] },
+  { id: "alevel", page: "/a-level/", name: "A-Level", icon: "🎓", blurb: "S.5 and S.6, ending with UACE", classes: ["S.5", "S.6"] },
 ];
 const CLASS_ORDER = LEVELS.flatMap((l) => l.classes);
 
@@ -202,6 +202,16 @@ const PDF_ICON =
 const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3ZM5 19h14v2H5v-2Z"/></svg>';
 const VIEW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>';
 
+/** Same rule as build.py, so card titles link to each resource's own page. */
+function slugify(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/\b([ps])\.(\d)/g, "$1$2")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 function cardHtml(r, words) {
   const fileName = r.file.split("/").pop();
   const details = [
@@ -218,7 +228,7 @@ function cardHtml(r, words) {
           <span class="badge ${LEVEL_CLASS[r.level] || ""}">${escapeHtml(r.level)}</span>
           <span class="file-type">${PDF_ICON} PDF${r.size ? ` · ${escapeHtml(r.size)}` : ""}</span>
         </div>
-        <h3>${highlight(r.title, words)}</h3>
+        <h3><a class="card-link" href="/library/${slugify(r.title)}/">${highlight(r.title, words)}</a></h3>
         ${r.description ? `<p class="card-desc">${highlight(r.description, words)}</p>` : ""}
         <ul class="meta">
           ${details.map(([k, v]) => `<li>${k}: <strong>${highlight(v, words)}</strong></li>`).join("")}
@@ -262,6 +272,7 @@ function renderLevels() {
         <span class="level-count">${count} ${count === 1 ? "resource" : "resources"}</span>
       </button>
       <div class="class-chips" aria-label="${escapeHtml(l.name)} classes">${chips}</div>
+      <a class="level-page-link" href="${l.page}">All ${escapeHtml(l.name)} resources →</a>
     </li>`;
   }).join("");
 }

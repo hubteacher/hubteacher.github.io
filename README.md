@@ -59,3 +59,12 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ## Copyright
 
 Only upload material you wrote or have permission to share. UNEB past papers and published textbooks are copyrighted; get permission before sharing them.
+
+
+## Adding resources (and keeping Google happy)
+
+1. Put the PDF in `resources/<level>/` and add an entry at the top of `RESOURCES` in `script.js`.
+2. Run `python3 build.py`. It creates the resource's own page in `library/`, refreshes the level
+   pages (`nursery/`, `primary/`, `o-level/`, `a-level/`), the static cards in `index.html`
+   and `sitemap.xml`. It needs Python 3 and Node.js.
+3. Commit and push. Search engines pick up new pages from the sitemap.

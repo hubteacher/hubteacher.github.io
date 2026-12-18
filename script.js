@@ -114,11 +114,20 @@ const CATEGORIES = [
   { id: "past-papers", label: "Past Papers", match: (r) => r.type === "Past Paper" },
 ];
 
+/* Levels shown in "Browse by level", with the classes in each (in school order). */
+const LEVELS = [
+  { id: "nursery", name: "Nursery", icon: "🧸", blurb: "Early childhood: play-based learning", classes: ["Baby Class", "Middle Class", "Top Class"] },
+  { id: "primary", name: "Primary", icon: "📘", blurb: "P.1 to P.7, ending with PLE", classes: ["P.1", "P.2", "P.3", "P.4", "P.5", "P.6", "P.7"] },
+  { id: "olevel", name: "O-Level", icon: "🔬", blurb: "S.1 to S.4, ending with UCE", classes: ["S.1", "S.2", "S.3", "S.4"] },
+  { id: "alevel", name: "A-Level", icon: "🎓", blurb: "S.5 and S.6, ending with UACE", classes: ["S.5", "S.6"] },
+];
+const CLASS_ORDER = LEVELS.flatMap((l) => l.classes);
+
 const LEVEL_CLASS = { Nursery: "badge-nursery", Primary: "badge-primary", "O-Level": "badge-olevel", "A-Level": "badge-alevel" };
 
 /* ========================================================================== */
 
-const state = { query: "", category: "all" };
+const state = { query: "", category: "all", className: "", subject: "", sort: "newest" };
 
 const els = {
   input: document.getElementById("search-input"),
@@ -127,6 +136,10 @@ const els = {
   count: document.getElementById("result-count"),
   empty: document.getElementById("empty-state"),
   clear: document.getElementById("clear-filters"),
+  levelGrid: document.getElementById("level-grid"),
+  classSelect: document.getElementById("class-select"),
+  subjectSelect: document.getElementById("subject-select"),
+  sortSelect: document.getElementById("sort-select"),
 };
 
 /** Lowercase, strip accents and dots, so "P.7", "p7" and "P 7" all match. */
@@ -168,9 +181,20 @@ function matchesQuery(entry, words) {
 function filtered() {
   const words = normalize(state.query).split(" ").filter(Boolean);
   const category = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
-  return INDEX.filter((e) => category.match(e.resource) && matchesQuery(e, words))
+  const sorters = {
+    newest: (a, b) => (b.added || "").localeCompare(a.added || ""),
+    az: (a, b) => a.title.localeCompare(b.title),
+    class: (a, b) => CLASS_ORDER.indexOf(a.className) - CLASS_ORDER.indexOf(b.className) || a.title.localeCompare(b.title),
+  };
+  return INDEX.filter(
+    (e) =>
+      category.match(e.resource) &&
+      (!state.className || e.resource.className === state.className) &&
+      (!state.subject || e.resource.subject === state.subject) &&
+      matchesQuery(e, words)
+  )
     .map((e) => e.resource)
-    .sort((a, b) => (b.added || "").localeCompare(a.added || ""));
+    .sort(sorters[state.sort] || sorters.newest);
 }
 
 const PDF_ICON =
@@ -222,6 +246,43 @@ function renderFilters() {
   }).join("");
 }
 
+function renderLevels() {
+  els.levelGrid.innerHTML = LEVELS.map((l) => {
+    const count = RESOURCES.filter((r) => r.level === l.name).length;
+    const chips = l.classes
+      .map((c) => {
+        const n = RESOURCES.filter((r) => r.className === c).length;
+        return `<button type="button" class="class-chip${n ? "" : " is-empty"}" data-level="${l.id}" data-class="${escapeHtml(c)}">${escapeHtml(c)}${n ? ` <span>${n}</span>` : ""}</button>`;
+      })
+      .join("");
+    return `<li class="level-card level-${l.id}">
+      <button type="button" class="level-main" data-level="${l.id}">
+        <span class="level-icon" aria-hidden="true">${l.icon}</span>
+        <span class="level-text"><strong>${escapeHtml(l.name)}</strong><span>${escapeHtml(l.blurb)}</span></span>
+        <span class="level-count">${count} ${count === 1 ? "resource" : "resources"}</span>
+      </button>
+      <div class="class-chips" aria-label="${escapeHtml(l.name)} classes">${chips}</div>
+    </li>`;
+  }).join("");
+}
+
+/** Class list follows the chosen level; subjects follow what is available. */
+function renderSelects() {
+  const level = LEVELS.find((l) => l.id === state.category);
+  const classes = level ? level.classes : CLASS_ORDER;
+  els.classSelect.innerHTML =
+    `<option value="">All classes</option>` +
+    classes.map((c) => `<option${c === state.className ? " selected" : ""}>${escapeHtml(c)}</option>`).join("");
+
+  const category = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
+  const subjects = [...new Set(RESOURCES.filter((r) => category.match(r)).map((r) => r.subject))].sort();
+  if (state.subject && !subjects.includes(state.subject)) subjects.push(state.subject);
+  els.subjectSelect.innerHTML =
+    `<option value="">All subjects</option>` +
+    subjects.map((x) => `<option${x === state.subject ? " selected" : ""}>${escapeHtml(x)}</option>`).join("");
+  els.sortSelect.value = state.sort;
+}
+
 function render() {
   const words = normalize(state.query).split(" ").filter(Boolean);
   const results = filtered();
@@ -233,6 +294,7 @@ function render() {
       ? `${RESOURCES.length} free resources`
       : `${results.length} of ${RESOURCES.length} resources`;
   renderFilters();
+  renderSelects();
 }
 
 /** Keep the search in the address bar, so a filtered view can be shared on WhatsApp. */
@@ -240,6 +302,9 @@ function syncUrl() {
   const params = new URLSearchParams();
   if (state.query) params.set("q", state.query);
   if (state.category !== "all") params.set("level", state.category);
+  if (state.className) params.set("class", state.className);
+  if (state.subject) params.set("subject", state.subject);
+  if (state.sort !== "newest") params.set("sort", state.sort);
   const qs = params.toString();
   history.replaceState(null, "", qs ? `?${qs}#resources` : location.pathname);
 }
@@ -249,6 +314,9 @@ function readUrl() {
   state.query = params.get("q") || "";
   const level = params.get("level");
   state.category = CATEGORIES.some((c) => c.id === level) ? level : "all";
+  state.className = params.get("class") || "";
+  state.subject = params.get("subject") || "";
+  state.sort = ["newest", "az", "class"].includes(params.get("sort")) ? params.get("sort") : "newest";
   els.input.value = state.query;
 }
 
@@ -266,6 +334,8 @@ els.filters.addEventListener("click", (e) => {
   const btn = e.target.closest(".filter-btn");
   if (!btn) return;
   state.category = btn.dataset.category;
+  const level = LEVELS.find((l) => l.id === state.category);
+  if (state.className && (!level || !level.classes.includes(state.className))) state.className = "";
   render();
   syncUrl();
 });
@@ -273,6 +343,8 @@ els.filters.addEventListener("click", (e) => {
 els.clear.addEventListener("click", () => {
   state.query = "";
   state.category = "all";
+  state.className = "";
+  state.subject = "";
   els.input.value = "";
   render();
   syncUrl();
@@ -293,7 +365,56 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+function goToLibrary() {
+  render();
+  syncUrl();
+  document.getElementById("resources").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+els.levelGrid.addEventListener("click", (e) => {
+  const chip = e.target.closest(".class-chip");
+  const main = e.target.closest(".level-main");
+  if (!chip && !main) return;
+  const el = chip || main;
+  state.category = el.dataset.level;
+  state.className = chip ? chip.dataset.class : "";
+  state.subject = "";
+  goToLibrary();
+});
+
+els.classSelect.addEventListener("change", () => {
+  state.className = els.classSelect.value;
+  // Choosing a class also selects its level, so the filter buttons stay truthful.
+  const level = LEVELS.find((l) => l.classes.includes(state.className));
+  if (level && state.category !== level.id && !["lesson-plans", "past-papers"].includes(state.category)) state.category = level.id;
+  render();
+  syncUrl();
+});
+els.subjectSelect.addEventListener("change", () => {
+  state.subject = els.subjectSelect.value;
+  render();
+  syncUrl();
+});
+els.sortSelect.addEventListener("change", () => {
+  state.sort = els.sortSelect.value;
+  render();
+  syncUrl();
+});
+
+document.querySelectorAll(".quick-chip").forEach((b) =>
+  b.addEventListener("click", () => {
+    state.query = b.dataset.query;
+    els.input.value = state.query;
+    state.category = "all";
+    state.className = "";
+    state.subject = "";
+    goToLibrary();
+  })
+);
+
+document.getElementById("stat-resources").textContent = RESOURCES.length;
 document.getElementById("year").textContent = new Date().getFullYear();
 
 readUrl();
+renderLevels();
 render();
